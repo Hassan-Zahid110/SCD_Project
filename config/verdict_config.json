@@ -1,0 +1,51 @@
+{
+  "engine_version": "m11@v1.2",
+  "rubrics_bundle_version": "r5",
+  "profile_weights_version": "w2",
+  "prompts_bundle_version": "p4",
+  "thresholds": {
+    "T_go": 70,
+    "T_no": 50,
+    "floor": 1.5,
+    "min_confidence": 0.5,
+    "duplicate_diff_override": 3.0
+  },
+  "gates": {
+    "min_sources": 3,
+    "min_platforms": 2
+  },
+  "weights": {
+    "startup": {
+      "demand_pain": 25,
+      "competition": 20,
+      "differentiation": 20,
+      "feasibility": 15,
+      "risk": 15,
+      "learning": 5
+    },
+    "portfolio": {
+      "demand_pain": 15,
+      "competition": 15,
+      "differentiation": 15,
+      "feasibility": 25,
+      "risk": 10,
+      "learning": 20
+    },
+    "course_project": {
+      "demand_pain": 10,
+      "competition": 10,
+      "differentiation": 15,
+      "feasibility": 35,
+      "risk": 10,
+      "learning": 20
+    }
+  },
+  "budgets": {
+    "max_cost_usd": 0.25,
+    "max_tokens": 60000,
+    "max_steps": 40,
+    "max_pages": 12,
+    "max_debate_rounds": 3,
+    "max_retries": 2
+  }
+}
