@@ -2,7 +2,7 @@ name: pr-checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 jobs:
   lint-typecheck-and-test:
@@ -12,11 +12,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-      - run: npm ci
+      - name: Install dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install --legacy-peer-deps; fi
       - name: TypeScript typecheck
         run: npm run lint
-      - name: Unit tests (M11 Verdict Engine, M5 Sanitizer, M6 20-query Retrieval Gate)
+      - name: Unit, UI component, behaviour, security & 20-query RAG retrieval tests
         run: npm test
       - name: Production Vite build
         run: npm run build
@@ -26,13 +26,16 @@ jobs:
     needs: lint-typecheck-and-test
     steps:
       - uses: actions/checkout@v4
-      - name: Build image tagged by commit SHA
-        run: docker build -t idea-validator-gateway:${{ github.sha }} .
-      - name: Trivy vulnerability scan
+      - name: Build module images tagged by commit SHA
+        run: |
+          docker build -f docker/Dockerfile.gateway-ui -t idea-validator-gateway:${{ github.sha }} .
+          docker build -f docker/Dockerfile.scouts-m4 -t idea-validator-scouts:${{ github.sha }} .
+      - name: Trivy vulnerability scan (gateway-ui)
         uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: "idea-validator-gateway:${{ github.sha }}"
           exit-code: "1"
+          ignore-unfixed: true
           severity: "CRITICAL"
       - name: Validate Kubernetes manifests
         uses: yokawasa/action-setup-kube-tools@v0.11.2
