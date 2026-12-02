@@ -1,0 +1,20 @@
+{
+  "total_examples": 468,
+  "train_examples": 366,
+  "test_examples": 102,
+  "human_checked_examples": 72,
+  "unique_train_ideas": 61,
+  "unique_test_ideas": 17,
+  "idea_overlap": 0,
+  "score_distribution": {
+    "1.0": 5,
+    "1.5": 23,
+    "2.0": 29,
+    "2.5": 72,
+    "3.0": 102,
+    "3.5": 81,
+    "4.0": 108,
+    "4.5": 25,
+    "5.0": 23
+  }
+}

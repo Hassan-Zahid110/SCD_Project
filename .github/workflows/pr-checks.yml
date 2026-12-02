@@ -1,0 +1,45 @@
+name: pr-checks
+
+on:
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  lint-typecheck-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install --legacy-peer-deps; fi
+      - name: TypeScript typecheck
+        run: npm run lint
+      - name: Unit, UI component, behaviour, security & 20-query RAG retrieval tests
+        run: npm test
+      - name: Production Vite build
+        run: npm run build
+
+  docker-and-security-scan:
+    runs-on: ubuntu-latest
+    needs: lint-typecheck-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build module images tagged by commit SHA
+        run: |
+          docker build -f docker/Dockerfile.gateway-ui -t idea-validator-gateway:${{ github.sha }} .
+          docker build -f docker/Dockerfile.scouts-m4 -t idea-validator-scouts:${{ github.sha }} .
+      - name: Trivy vulnerability scan (gateway-ui)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --vuln-type library \
+            --ignore-unfixed \
+            --severity CRITICAL \
+            --exit-code 1 \
+            idea-validator-gateway:${{ github.sha }}
+      - name: Validate Kubernetes manifests with kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar -xz
+          ./kubeconform -summary k8s/manifests.yaml

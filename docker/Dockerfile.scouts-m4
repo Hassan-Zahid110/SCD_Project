@@ -1,0 +1,13 @@
+# M4 Scouts & M6i Repeatable Ingestion Job — Multi-stage, non-root, pinned Python image
+FROM python:3.12.9-slim AS build
+WORKDIR /app
+COPY jobs/ingestion/ingest_cards.py ./jobs/ingestion/ingest_cards.py
+
+FROM python:3.12.9-slim AS runtime
+RUN useradd -m -u 10001 appuser
+WORKDIR /app
+COPY --from=build /app/jobs ./jobs
+RUN mkdir -p /app/data && chown -R appuser:appuser /app/data
+USER appuser
+ENV PYTHONUNBUFFERED=1
+CMD ["python3", "jobs/ingestion/ingest_cards.py", "--db", "/app/data/idea_validator.db"]
