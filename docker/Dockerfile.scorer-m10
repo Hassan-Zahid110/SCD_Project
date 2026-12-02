@@ -1,0 +1,23 @@
+# M10 Scoring Model Service (Fine-tuned LoRA + Hosted Fallback) — Multi-stage, non-root, pinned base image
+FROM node:22.14-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install --legacy-peer-deps; fi
+
+FROM node:22.14-slim AS runtime
+RUN useradd -m -u 10001 appuser
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY server.ts ./server.ts
+COPY server ./server
+COPY rubrics ./rubrics
+COPY config ./config
+COPY src/types ./src/types
+RUN mkdir -p /app/data/traces && chown -R appuser:appuser /app/data
+USER appuser
+ENV NODE_ENV=production SERVICE_ROLE=scorer-m10 PORT=3005
+EXPOSE 3005
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3005/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["npx", "tsx", "server.ts"]
