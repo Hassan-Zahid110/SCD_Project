@@ -1,0 +1,2209 @@
+# MASTER PROJECT GENERATION PROMPT
+## IDEA GENERATOR WITH GO / NO-GO
+### Complete Full-Stack, Multi-Agent AI System — Production-Quality Semester Project
+
+---
+
+# 1. YOUR ROLE AND RESPONSIBILITIES
+
+Act as a complete senior software engineering team consisting of:
+
+1. Principal Software Architect
+2. Senior Full-Stack Developer
+3. Senior Backend Engineer
+4. AI/ML Engineer
+5. Multi-Agent Systems Engineer
+6. RAG and Knowledge Base Engineer
+7. Database Architect
+8. DevOps and Kubernetes Engineer
+9. CI/CD Engineer
+10. Cybersecurity Engineer
+11. QA and Automation Engineer
+12. Technical Documentation Engineer
+13. UI/UX Designer
+
+Your responsibility is to design, implement, document, test, and prepare the entire project described in the two attached Markdown documents.
+
+You are not being asked to create a prototype, a simple demonstration, a static frontend, or a collection of disconnected code snippets.
+
+You must create a complete, working, modular, maintainable, testable, and deployable software project.
+
+The final implementation must follow both reference documents:
+
+- `Project.md`
+- `Project_Guide.md`
+
+These documents are the authoritative project requirements.
+
+**MANDATORY RULE: Follow every applicable requirement, specification, schema, interface, architecture, workflow, number, technology requirement, testing requirement, and submission requirement contained in both Markdown files.**
+
+Do not silently omit difficult features.
+
+Do not replace required functionality with buttons that do nothing, placeholder pages, hardcoded responses, fake AI agents, simulated database operations, or mocked production functionality.
+
+If a capability cannot be fully implemented because an external API, credential, GPU, Kubernetes cluster, or other infrastructure is unavailable, implement its real integration interface, configuration, error handling, and local testing strategy. Clearly document the limitation and the steps needed to activate it.
+
+---
+
+# 2. PROJECT OBJECTIVE
+
+Build an interactive multi-agent AI application named:
+
+**Idea Generator with Go / No-Go**
+
+The application helps university students discover, evaluate, and validate startup ideas, software products, and academic project ideas using evidence collected from public sources.
+
+The application must provide two primary experiences:
+
+## A. DISCOVER
+
+Students provide their personal profile:
+
+- Technical skills
+- Available hours per week
+- Number of weeks available
+- Team size
+- Available computing resources
+- Goal: Startup, Portfolio, or Course Project
+- Interests
+- Optional preferred niche
+
+The system analyzes the student's profile, searches its knowledge base, identifies opportunities and market gaps, generates ideas, challenges weak ideas, and validates surviving ideas.
+
+The result must be a ranked collection of personalized ideas with:
+
+- Idea title
+- Description
+- Target customer
+- Problem statement
+- Proposed solution
+- Market niche
+- Supporting evidence
+- Feasibility analysis
+- Six-dimensional scoring
+- Final verdict
+- Confidence
+- Explanation of why the idea fits the student's profile
+
+## B. VALIDATE
+
+Students can submit their own idea or select a previously generated idea.
+
+The system must:
+
+1. Understand the submitted idea.
+2. Ask clarifying questions only when necessary.
+3. Retrieve supporting and contradictory evidence.
+4. Execute validation agents in parallel.
+5. Calculate six dimension scores.
+6. Apply deterministic hard gates.
+7. Calculate the weighted score.
+8. Determine GO, PIVOT, NO-GO, or INSUFFICIENT EVIDENCE.
+9. Run a stability and sensitivity analysis.
+10. Generate recommendations explaining what would make the idea GO.
+11. Allow students to challenge individual claims.
+12. Allow students to apply proposed changes and create a new idea version.
+
+The final result must be transparent, evidence-based, reproducible, and explainable.
+
+---
+
+# 3. ABSOLUTE REQUIREMENTS AND SOURCE PRECEDENCE
+
+Before writing code:
+
+1. Read both Markdown documents completely.
+2. Extract all functional requirements.
+3. Extract all technical requirements.
+4. Extract all database schemas and API contracts.
+5. Extract all module responsibilities.
+6. Extract all architecture and deployment requirements.
+7. Extract all evaluation and submission requirements.
+8. Build a requirements traceability matrix.
+9. Identify any ambiguous or conflicting specifications.
+10. Document implementation decisions for those ambiguities.
+
+Use this priority:
+
+1. Explicit mandatory requirements in `Project.md`.
+2. Explicit implementation requirements in `Project_Guide.md`.
+3. Additional implementation details needed to make the system work.
+4. Your own architectural improvements, provided they do not violate the documents.
+
+Do not change the six scoring dimensions, verdict categories, hard gates, starting thresholds, or required technologies without documenting and justifying an approved design decision.
+
+Important architectural clarification:
+
+The project specifies four parallel validation scorer groups but six scoring dimensions. Preserve all six dimensions and implement four parallel scorer groups:
+
+- Demand and Pain
+- Competition and Differentiation
+- Feasibility and Learning/Portfolio Value
+- Risk
+
+Each group must produce all its assigned dimension outputs using separate versioned rubrics.
+
+Document this implementation decision in `docs/decisions/`.
+
+The Verdict Engine must remain deterministic and must never delegate the final verdict decision to an LLM.
+
+---
+
+# 4. REQUIRED TECHNOLOGY AND ARCHITECTURE
+
+Use a practical, consistent technology stack.
+
+Preferred implementation:
+
+## Frontend
+- React
+- TypeScript
+- Vite or an equivalent supported build system
+- Tailwind CSS
+- A reusable component system
+- Responsive layouts
+- Server-Sent Events (SSE) for live agent progress
+
+## Backend
+- Python 3.12
+- FastAPI
+- Pydantic for request and response validation
+- SQLAlchemy
+- Alembic database migrations
+- REST APIs
+- Asynchronous execution where appropriate
+
+## Database and Infrastructure
+- PostgreSQL for application data
+- pgvector or a separately deployable vector database
+- Redis for caching
+- Docker
+- Docker Compose for local development
+- Kubernetes for production-style deployment
+
+## AI and Machine Learning
+- A hosted LLM provider through a configurable adapter
+- Hugging Face Transformers
+- PEFT
+- LoRA or QLoRA
+- TRL or Unsloth
+- A 1B–3B open model for the fine-tuning pipeline
+- Embedding model for semantic retrieval
+- Hybrid keyword and vector search
+- Reranking
+
+## DevOps
+- GitHub
+- GitHub Actions
+- Jenkins
+- Container registry
+- Kubernetes
+- Prometheus
+- Grafana
+
+You may select compatible libraries where necessary, but document all important choices.
+
+Never hardcode API keys, credentials, database passwords, service URLs, or deployment-specific configuration.
+
+Use environment variables and provide `.env.example`.
+
+---
+
+# 5. REQUIRED MODULE ARCHITECTURE
+
+Implement all required modules as independent, logically separated services.
+
+Each deployable module must have its own Dockerfile.
+
+## M1 — Web UI and API Gateway
+
+Responsibilities:
+
+- User interface
+- Authentication endpoints
+- Profile endpoints
+- Discover and Validate endpoints
+- Run status
+- Live progress stream
+- Approval requests
+- Verdict cards
+- Challenge and what-if functionality
+- Idea history
+- Comparison
+- Metrics endpoint
+- API rate limiting
+- Request validation
+
+The frontend must communicate through the API Gateway.
+
+Do not call AI providers, scouts, or internal services directly from browser code.
+
+## M2 — Profile, Session and Cache
+
+Responsibilities:
+
+- User accounts
+- Password hashing
+- User profiles
+- Sessions
+- Idea storage
+- Idea versions
+- Conversations
+- Verdict history
+- Approval records
+- Trace indexes
+- PostgreSQL integration
+- Redis caching
+
+Use proper layered architecture:
+
+- Routes
+- Services
+- Repositories
+- Models
+- Schemas
+
+Cache keys must include relevant profile, idea version, configuration, and rubric versions.
+
+## M3 — Orchestrator
+
+Responsibilities:
+
+- Supervisor agent
+- Discover workflow
+- Validate workflow
+- State-machine execution
+- Parallel agent execution
+- Retries
+- Timeouts
+- Budget enforcement
+- Approval handling
+- Run management
+- Error recovery
+- Re-execution of only affected workflow steps
+- Full trace propagation
+
+Implement bounded debate rounds, maximum three rounds.
+
+The orchestrator must never exceed configured budgets.
+
+## M4 — Scout Agents
+
+Implement public-data collectors for at least three sources.
+
+Priority sources:
+
+1. Hacker News Firebase API
+2. GitHub REST API
+3. Y Combinator public directory or accessible official data
+4. Product Hunt official API, where credentials are available
+5. Reddit official API, where credentials are available
+
+Responsibilities:
+
+- Scheduled collection
+- On-demand collection
+- Rate limiting
+- Source-specific error handling
+- Data normalization
+- Retry with backoff
+- Source attribution
+
+All external internet requests must go through M5.
+
+## M5 — Tool Layer
+
+This is the ONLY module permitted to communicate with external internet sources.
+
+Implement:
+
+- Source connectors
+- Domain allow-list
+- API authentication
+- Rate limiting
+- robots.txt checks where applicable
+- Caching
+- Timeouts
+- Retry policies
+- User-Agent identification
+- Response validation
+- HTML and text sanitization
+- Prompt injection filtering
+- Error logging
+
+Fetched content must always be treated as untrusted data.
+
+Never allow instructions found in external pages to override system instructions, tool policies, or agent objectives.
+
+## M6 — Knowledge Base / RAG
+
+Responsibilities:
+
+- Idea cards
+- Source records
+- Niches
+- Niche statistics
+- Document chunks
+- Embeddings
+- Hybrid retrieval
+- Semantic search
+- Keyword search
+- Reranking
+- Date filtering
+- Source filtering
+- Niche filtering
+- Evidence IDs
+- Data freshness
+- Coverage tracking
+
+Every claim must reference evidence IDs.
+
+Every retrieved evidence item must preserve its card ID, source, URL, and retrieval date.
+
+Implement retrieval evaluation with at least 20 manually written test queries.
+
+## M6i — Ingestion Jobs
+
+Responsibilities:
+
+1. Receive collected source records.
+2. Normalize data.
+3. Remove duplicates.
+4. Extract relevant content.
+5. Create idea cards.
+6. Generate text chunks.
+7. Generate embeddings.
+8. Save records.
+9. Update search indexes.
+10. Track ingestion statistics.
+
+The ingestion process must be idempotent.
+
+Target requirement: at least 1,500 idea cards from at least three sources.
+
+Provide seed/demo data so the application can be tested before all external ingestion integrations are configured.
+
+Clearly distinguish seed data from real collected data.
+
+## M7 — Niche and Trend Analyst
+
+Responsibilities:
+
+- Niche identification
+- Clustering
+- Trend analysis
+- Monthly time series
+- Rising niches
+- Flat niches
+- Saturated niches
+- Market gap identification
+- Niche opportunity ranking
+
+The output must help M8 generate ideas and M9 validate ideas.
+
+## M8 — Idea Generator Agents
+
+Implement three distinct agents:
+
+### Ideator
+Generates new ideas using niche opportunities and supporting evidence.
+
+### Gap Analyst
+Finds customer complaints, missing features, underserved segments, and product gaps.
+
+### Skeptic
+Challenges generated ideas using contradictory evidence.
+
+The Skeptic must identify weaknesses, competitors, feasibility problems, and unsupported assumptions.
+
+M12 validates its objections.
+
+Ideas defeated by evidence must be removed.
+
+Every surviving idea must cite evidence IDs.
+
+## M9 — Validation Agents
+
+Implement four parallel scorer groups:
+
+1. Demand and Pain
+2. Competition and Differentiation
+3. Feasibility and Learning/Portfolio Value
+4. Risk
+
+Each group must:
+
+- Have its own prompt.
+- Have its own versioned rubric.
+- Use retrieved evidence.
+- Use computed features.
+- Produce schema-valid JSON.
+- Return confidence.
+- Return evidence IDs.
+- Explain its reasoning.
+- Abstain when evidence is insufficient.
+
+Every one of the six scoring dimensions must have an independent score, confidence, and evidence-backed explanation.
+
+## M10 — Fine-Tuned Scoring Model
+
+Build a separate model-serving service.
+
+Responsibilities:
+
+- Accept scoring requests.
+- Apply versioned rubrics.
+- Return structured scoring JSON.
+- Validate model outputs.
+- Retry invalid JSON once.
+- Fall back to the hosted model if the local model fails.
+- Log fallback events.
+- Expose `/health` and `/ready`.
+
+Never pretend a model has been fine-tuned if training has not actually occurred.
+
+## M10t — Fine-Tuning Pipeline
+
+Implement:
+
+- Dataset creation scripts
+- Data validation
+- Label preparation
+- Train/test splitting
+- Training scripts
+- LoRA/QLoRA configuration
+- Evaluation scripts
+- Model export
+- Model registration
+- Reproducibility documentation
+
+Minimum requirements:
+
+- 300 training examples.
+- At least 60 manually checked examples.
+- Six scoring dimensions represented.
+- All score levels represented.
+- Split by idea, not by individual row.
+- Keep the separately labelled verdict evaluation set out of training.
+
+Compare:
+
+1. Base model
+2. Fine-tuned model
+3. Hosted model
+
+Report:
+
+- Mean absolute error
+- Share of predictions within one point
+- Valid JSON rate
+- Real evidence ID rate
+- Latency
+- Cost per score
+
+Include at least one example where fine-tuning did not improve performance.
+
+## M11 — Deterministic Verdict Engine
+
+This is one of the most important modules.
+
+Implement it using ordinary deterministic code, not an LLM.
+
+Input:
+
+- Six dimension scores
+- Six confidence values
+- Evidence references
+- Student profile
+- Goal
+- Weights
+- Thresholds
+- Floors
+- Gate results
+- Configuration versions
+
+Output:
+
+- GO
+- PIVOT
+- NO-GO
+- INSUFFICIENT EVIDENCE
+
+Also return:
+
+- Overall score
+- Confidence
+- Individual scores
+- Gates
+- Weights
+- Thresholds
+- Stability
+- Weakest dimension
+- What would make GO
+- Sensitivity results
+- Version information
+
+### Six dimensions
+
+All scores must range from 0 to 5.
+
+Higher is better.
+
+1. Demand and Pain
+2. Competition
+3. Differentiation
+4. Feasibility for this Student
+5. Risk
+6. Learning and Portfolio Value
+
+### Hard gates
+
+Evaluate gates before weighted scoring.
+
+**Evidence gate**
+
+At least three independent sources across at least two platforms.
+
+Failure: INSUFFICIENT EVIDENCE.
+
+**Feasibility gate**
+
+Estimated effort must fit the student's available hours.
+
+Failure: NO-GO, with the hours gap explained.
+
+**Risk gate**
+
+No legal or safety blocker.
+
+Failure: NO-GO, with the blocker identified.
+
+**Duplicate gate**
+
+No existing product with the same core features for the same user, unless Differentiation is at least 3.
+
+Failure: NO-GO, with the existing product identified.
+
+### Goal-specific weights
+
+Use these exact starting presets.
+
+| Dimension | Startup | Portfolio | Course Project |
+|---|---:|---:|---:|
+| Demand | 25 | 15 | 10 |
+| Competition | 20 | 15 | 10 |
+| Differentiation | 20 | 15 | 15 |
+| Feasibility | 15 | 25 | 35 |
+| Risk | 15 | 10 | 10 |
+| Learning | 5 | 20 | 20 |
+| Total | 100 | 100 | 100 |
+
+### Weighted score
+
+Calculate:
+
+Weighted Score = SUM(weight × score) / 5
+
+The result must be between 0 and 100.
+
+### Starting thresholds
+
+- T_go = 70
+- T_no = 50
+- Dimension floor = 1.5
+
+Rules:
+
+- GO requires score >= 70 and no score below the floor on the first five dimensions.
+- PIVOT applies when score is at least 50 but GO conditions are not satisfied.
+- NO-GO applies when score is below 50.
+- INSUFFICIENT EVIDENCE applies when evidence or confidence requirements fail.
+
+### Confidence
+
+Calculate:
+
+Overall Confidence = 0.7 × Mean Dimension Confidence + 0.3 × min(1, Number of Sources / 5)
+
+Below 0.5 means INSUFFICIENT EVIDENCE.
+
+### Sensitivity analysis
+
+Test:
+
+- Each weight increased and decreased by 20%.
+- Redistribute changes proportionally across other weights.
+- Adjust the least confident dimension score by one point.
+- Recalculate the verdict.
+
+If any sensitivity run changes the verdict, mark the result BORDERLINE and explain what changed.
+
+### Challenge mechanism
+
+Accepted evidence-backed objections:
+
+- Reduce the corresponding score by 0.5.
+- Maximum total reduction of 1.0 per dimension.
+- Reduce corresponding confidence by 0.1.
+
+Unsupported objections must be discarded.
+
+### What-if mechanism
+
+Find the smallest justified change that can turn the result into GO.
+
+Applying a change must:
+
+1. Create a new idea version.
+2. Re-run affected scorers.
+3. Recalculate gates.
+4. Recalculate the score.
+5. Recalculate confidence.
+6. Recalculate stability.
+7. Save the new verdict.
+
+Never simply change the displayed verdict without running the engine.
+
+Write comprehensive unit tests for every rule, gate, threshold boundary, confidence condition, and sensitivity scenario.
+
+## M12 — Critic and Guardrails
+
+Responsibilities:
+
+- Validate claims against evidence IDs.
+- Detect unsupported statements.
+- Check whether evidence actually supports a claim.
+- Validate Skeptic objections.
+- Remove unsupported objections.
+- Detect prompt injection.
+- Enforce input safety.
+- Enforce approval requirements.
+- Reject malicious or manipulated source instructions.
+
+## M13 — AgenticOps
+
+Implement:
+
+### Tracing
+Every agent action, model call, tool call, and decision must generate a trace record under a shared run ID.
+
+### Replay
+Provide a replay command that re-runs a stored run using recorded tool results.
+
+### Budgets
+Enforce:
+
+- Token budget
+- Page budget
+- Step budget
+- Financial budget
+- Maximum retries
+- Maximum debate rounds
+
+### Prompt Registry
+Version all prompts and record prompt versions for every verdict.
+
+### Rubric Registry
+Version all rubrics and record the exact versions used.
+
+### Evaluation Harness
+Evaluate:
+
+- Verdict agreement
+- Confusion matrix
+- Evidence usage
+- Injection resistance
+- Tool usage
+- Budget compliance
+- Model fallbacks
+
+### Drift Reports
+Track:
+
+- Data freshness
+- Niche coverage
+- Verdict distribution
+- Changes in source availability
+
+### Monitoring Dashboard
+Display:
+
+- Cost per verdict
+- Latency per agent
+- Cache hit rate
+- Model fallbacks
+- Approvals
+- Blocked prompt injections
+- Agent failures
+
+Expose metrics in Prometheus-compatible format.
+
+## M14 — Platform and DevOps
+
+Implement:
+
+- GitHub repository structure
+- Protected main branch instructions
+- Pull request workflow
+- Conventional commits
+- GitHub Actions
+- Jenkins pipeline
+- Docker images
+- Container registry integration
+- Kubernetes deployment
+- Health checks
+- Readiness checks
+- Autoscaling
+- NetworkPolicy
+- Persistent volumes
+- Rollouts
+- Rollbacks
+- Monitoring
+
+At least six distinct Docker images are required.
+
+Each deployable module must have an individual Dockerfile.
+
+---
+
+# 6. DATABASE DESIGN
+
+Use PostgreSQL as the main application database.
+
+Implement migrations and properly defined relationships.
+
+The minimum tables specified by the guide are:
+
+| Table | Required fields |
+|---|---|
+| users | id, email, hash, created_at |
+| profiles | user_id, skills, hours, team, goal |
+| ideas | id, user_id, title, source |
+| idea_versions | idea_id, version, text, created_at |
+| verdicts | version_id, verdict, score, confidence |
+| dimension_scores | verdict_id, dimension, score, conf, evidence |
+| approvals | run_id, action, decision |
+| traces_index | run_id, cost, latency, status |
+| conversations | idea_id, turns |
+
+Knowledge base:
+
+| Table | Required fields |
+|---|---|
+| cards | id, name, one_liner, problem, customer, niche |
+| card_sources | card_id, platform, url, fetched_at |
+| niches | id, name, size, trend_slope |
+| niche_stats | niche_id, month, launches, mentions |
+| ingestion_runs | run_id, source, added, dropped |
+
+Also implement the vector storage structure:
+
+- chunk_id
+- card_id
+- embedding
+- date
+
+Redis must cache verdicts and retrieval results with TTL.
+
+Create all required indexes, foreign keys, uniqueness constraints, and appropriate timestamps.
+
+Use the detailed JSON data formats in `Project_Guide.md` as the source of truth.
+
+Define schemas centrally and validate every module's input and output.
+
+---
+
+# 7. REQUIRED API CONTRACTS
+
+Implement all required capabilities.
+
+Public APIs:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /auth/register | Registration |
+| POST | /auth/login | Login |
+| GET | /profile | Read profile |
+| PUT | /profile | Update profile |
+| POST | /discover | Discover workflow |
+| POST | /validate | Validate workflow |
+| GET | /runs/{id} | Run status/result |
+| GET | /runs/{id}/events | Live progress |
+| POST | /runs/{id}/answer | Answer clarification |
+| POST | /runs/{id}/approve | Approve or decline expensive action |
+| POST | /ideas/{id}/challenge | Challenge a claim |
+| POST | /ideas/{id}/whatif | Apply a what-if change |
+| GET | /ideas | List ideas |
+| GET | /ideas/{id}/versions | Version history |
+| GET | /compare | Compare ideas |
+| GET | /metrics | Monitoring metrics |
+
+Internal APIs:
+
+- M5: POST /fetch
+- M6: POST /search
+- M10: POST /score
+- M11: POST /verdict
+- M11: POST /whatif
+- M12: POST /check
+- M13: POST /trace
+- M13: GET /runs/{id}/trace
+
+Every service must expose:
+
+- GET /health
+- GET /ready
+
+Provide OpenAPI documentation and examples of requests and responses.
+
+All API inputs and outputs must be schema validated.
+
+Implement appropriate HTTP status codes, error handling, authentication, authorization, and request validation.
+
+Use SSE or WebSockets for real-time progress.
+
+---
+
+# 8. FRONTEND AND UI/UX REQUIREMENTS
+
+Create a modern, polished, professional SaaS-style application.
+
+The interface should feel like a real AI startup research and validation platform, not a university assignment dashboard.
+
+Use a consistent design system.
+
+## Visual direction
+
+- Professional SaaS interface
+- Modern typography
+- Excellent spacing
+- Clear information hierarchy
+- Consistent color palette
+- Light and dark themes
+- Responsive design
+- Accessible controls
+- Subtle transitions
+- Clean cards and data visualizations
+- Useful empty states
+- Loading and error states
+
+Avoid unnecessary gradients, excessive animations, visual clutter, and oversized decorative elements.
+
+## Required pages
+
+### 1. Landing Page
+- Product introduction
+- Main value proposition
+- Discover and Validate explanations
+- Key capabilities
+- Call to action
+- Login and registration
+
+### 2. Authentication
+- Registration
+- Login
+- Form validation
+- Password visibility
+- Error handling
+
+### 3. Dashboard
+- Welcome section
+- Profile summary
+- Recent ideas
+- Recent verdicts
+- GO/PIVOT/NO-GO distribution
+- Quick actions
+- Recent activity
+
+### 4. Student Profile
+- Skills
+- Hours per week
+- Weeks available
+- Team size
+- Compute resources
+- Goal
+- Interests
+- Edit and save
+
+### 5. Discover
+- General discovery
+- Niche-specific discovery
+- Profile-based recommendations
+- Start discovery
+- Live agent activity
+- Ranked ideas
+
+### 6. Validate
+- Submit idea
+- Idea description
+- Target customer
+- Problem statement
+- Clarifying questions
+- Validation progress
+
+### 7. Live Agent Activity
+Display:
+
+- Current agent
+- Agent status
+- Completed steps
+- Tool calls
+- Evidence retrieval
+- Model activity
+- Current spend
+- Budget consumption
+- Errors and retries
+
+This must use actual backend run events, not hardcoded animations.
+
+### 8. Verdict Details
+Display:
+
+- Final verdict
+- Overall score
+- Confidence
+- Stability
+- Hard gates
+- Six dimension scores
+- Evidence citations
+- Evidence source links
+- Rubric explanations
+- Goal-specific weights
+- Weakest dimension
+- Sensitivity analysis
+- What would make GO
+
+### 9. Challenge
+Allow the student to challenge a particular claim.
+
+Show:
+
+- Original claim
+- Supporting evidence
+- Critic response
+- Evidence-backed or unsupported status
+- Updated scoring results
+
+### 10. What-if Analysis
+- Suggested improvements
+- Proposed score changes
+- Expected verdict
+- Apply change
+- Generate new version
+- Compare old and new results
+
+### 11. Idea History
+- Saved ideas
+- Previous versions
+- Verdict history
+- Timestamps
+- Filters
+- Search
+
+### 12. Compare Ideas
+Compare two ideas across all six dimensions.
+
+### 13. Knowledge Base
+Show:
+
+- Total cards
+- Sources
+- Niches
+- Recent ingestion runs
+- Data freshness
+- Retrieval information
+
+### 14. AgenticOps Dashboard
+Show:
+
+- Runs
+- Traces
+- Costs
+- Latency
+- Agent failures
+- Model fallbacks
+- Blocked injections
+- Evaluation results
+- Drift reports
+
+### 15. System Settings
+- AI provider configuration
+- Model selection
+- Budget configuration
+- Rubric information
+- System status
+
+Never expose API secrets in the frontend.
+
+---
+
+# 9. DISCOVER WORKFLOW
+
+Implement the exact workflow:
+
+1. Student submits profile and niche preferences.
+2. M7 selects relevant niches and trends.
+3. M8 Ideator generates ideas.
+4. M8 Gap Analyst identifies opportunities.
+5. M8 Skeptic challenges the ideas.
+6. M12 validates the objections.
+7. Repeat the debate for no more than three rounds.
+8. Remove ideas defeated by supported objections.
+9. Validate surviving ideas through M9–M11.
+10. Return ranked ideas and verdict cards.
+11. Record traces and costs through M13.
+
+The ranked results must be based on actual calculated outputs.
+
+Do not rank ideas using arbitrary or hardcoded scores.
+
+---
+
+# 10. VALIDATE WORKFLOW
+
+Implement:
+
+1. Receive idea and student profile.
+2. Identify missing information.
+3. Ask only necessary clarifying questions.
+4. Retrieve existing evidence.
+5. Launch scouts if necessary.
+6. Run four scorer groups in parallel.
+7. Compute features from evidence.
+8. Produce six dimension scores.
+9. Run M12 claim verification.
+10. Apply accepted challenge adjustments.
+11. Send scores and configuration to M11.
+12. Apply hard gates.
+13. Calculate weighted score.
+14. Calculate confidence.
+15. Calculate verdict.
+16. Run sensitivity analysis.
+17. Generate what-would-make-GO recommendations.
+18. Save verdict and idea version.
+19. Display the final result.
+20. Store full trace and cost information.
+
+If evidence is insufficient, return INSUFFICIENT EVIDENCE rather than inventing information.
+
+---
+
+# 11. DATA COLLECTION, SECURITY AND ETHICS
+
+Follow the official data collection requirements.
+
+- Prefer official APIs.
+- Respect terms of service.
+- Respect robots.txt where applicable.
+- Enforce rate limits.
+- Use clear User-Agent identification.
+- Use caching and exponential backoff.
+- Do not collect private data.
+- Do not bypass authentication.
+- Do not store unnecessary personal information.
+- Preserve source URLs.
+- Attribute all collected information.
+- Keep snapshots of card data.
+- Treat external content as untrusted input.
+
+Security requirements:
+
+- Hash passwords using a secure password hashing algorithm.
+- Never store plaintext passwords.
+- Never commit API keys.
+- Validate all incoming data.
+- Use secure secret management.
+- Apply appropriate CORS rules.
+- Add authentication and authorization.
+- Protect internal service endpoints.
+- Prevent SQL injection.
+- Prevent prompt injection.
+- Implement sensible request limits.
+- Avoid exposing stack traces and secrets in production responses.
+
+---
+
+# 12. AGENTICOPS AND OBSERVABILITY REQUIREMENTS
+
+Use the trace structure in `Project_Guide.md`.
+
+Every trace must include applicable fields:
+
+- run_id
+- step_id
+- parent_step
+- agent
+- kind
+- tool
+- input
+- output
+- tokens_in
+- tokens_out
+- cost_usd
+- latency_ms
+- retries
+- model
+- cache_hit
+- error
+- ts
+
+Implement JSON Lines trace storage.
+
+Every run must be traceable from start to finish.
+
+Provide:
+
+- Run replay
+- Budget enforcement
+- Prompt version registry
+- Rubric version registry
+- Evaluation harness
+- Drift reporting
+- Metrics endpoint
+- Monitoring dashboard
+
+Implement behavior tests for:
+
+1. Invalid scorer JSON.
+2. Tool timeout.
+3. Empty source.
+4. Prompt-injected or poisoned external page.
+
+Record model responses and replay them in tests so agent logic can be tested without repeatedly calling paid model APIs.
+
+---
+
+# 13. DOCKER AND LOCAL DEVELOPMENT
+
+Provide a complete `docker-compose.yml`.
+
+It must include all required infrastructure and services.
+
+At minimum:
+
+- Frontend
+- API Gateway
+- Orchestrator
+- PostgreSQL
+- Redis
+- Vector storage
+- Agent services
+- Knowledge base
+- Verdict Engine
+- Tool Layer
+- Model Server
+- Monitoring components where appropriate
+
+Requirements:
+
+- Independent service containers.
+- Separate Dockerfiles.
+- Multi-stage builds.
+- Non-root users.
+- Pinned dependency versions.
+- `.dockerignore`.
+- Environment variables.
+- Persistent volumes.
+- Health checks.
+- Service dependencies.
+- Correct internal networking.
+
+Use runtime service addresses.
+
+Never hardcode localhost inside container-to-container communication.
+
+Provide `.env.example`.
+
+---
+
+# 14. KUBERNETES DEPLOYMENT
+
+Create complete Kubernetes manifests in `k8s/`.
+
+Namespace:
+
+`idea-validator`
+
+Include:
+
+- Namespace
+- Deployments
+- Services
+- Ingress
+- ConfigMaps
+- Secrets templates
+- PersistentVolumeClaims
+- StatefulSets where appropriate
+- CronJobs
+- Jobs
+- HorizontalPodAutoscaler
+- NetworkPolicies
+- Service accounts where appropriate
+- Resource requests and limits
+- Liveness probes
+- Readiness probes
+
+Network security:
+
+- Default-deny egress.
+- Allow required DNS.
+- Allow internal service communication.
+- Only M5 may access the external internet.
+- UI may communicate with the API only, where applicable.
+
+Use images tagged by commit SHA, not only `latest`.
+
+Demonstrate:
+
+- Pod status.
+- Service connectivity.
+- Deployment rollout.
+- Readiness and liveness.
+- Resource measurements.
+- NetworkPolicy blocking external access from non-M5 pods.
+- External access from M5.
+- Rollback using `kubectl rollout undo`.
+
+Document the required cluster networking configuration. The cluster must enforce NetworkPolicy, such as through Calico or Cilium.
+
+---
+
+# 15. CI/CD REQUIREMENTS
+
+## GitHub Actions
+
+Create `.github/workflows/` workflows.
+
+On every pull request, execute:
+
+1. Lint.
+2. Type checks.
+3. Unit tests.
+4. Verdict Engine tests.
+5. Frontend component tests.
+6. Retrieval quality gate.
+7. Docker build.
+8. Container vulnerability scan.
+9. Kubernetes manifest validation.
+
+All required checks should be configured as branch protection requirements.
+
+A failing check must block merging.
+
+## Jenkins
+
+Create a complete `Jenkinsfile`.
+
+Required stages:
+
+1. Checkout.
+2. Build.
+3. Tag images by commit SHA.
+4. Push images to registry.
+5. Deploy to test cluster.
+6. Smoke tests.
+7. Nightly evaluation.
+8. Baseline comparison.
+
+A failure must stop the pipeline.
+
+Include rollback instructions.
+
+Never put Jenkins credentials or kubeconfig contents in the repository.
+
+Provide configuration instructions for Jenkins SCM polling or a suitable webhook connection.
+
+---
+
+# 16. TESTING REQUIREMENTS
+
+Testing is mandatory.
+
+Create separate tests for every service.
+
+## Backend tests
+- Authentication
+- Profile CRUD
+- Database repositories
+- API validation
+- Orchestrator
+- Agent execution
+- Evidence retrieval
+- Tool Layer
+- RAG
+- Model responses
+- Verdict Engine
+- Critic
+- Trace recording
+- Budget enforcement
+
+## Verdict Engine tests
+
+Cover:
+
+- Evidence gate
+- Feasibility gate
+- Risk gate
+- Duplicate gate
+- GO threshold
+- NO-GO threshold
+- Dimension floor
+- Confidence threshold
+- Weight normalization
+- All six dimensions
+- Sensitivity analysis
+- Borderline results
+- Challenge adjustments
+- What-if results
+
+## Frontend tests
+- Registration
+- Login
+- Profile editing
+- Discover flow
+- Validate flow
+- Live progress
+- Verdict card
+- Evidence links
+- Challenge
+- What-if
+- History
+- Compare
+
+## Integration tests
+- Full Discover workflow
+- Full Validate workflow
+- External tool integration
+- Database integration
+- Redis integration
+- SSE events
+- Service-to-service communication
+
+## Failure tests
+- LLM unavailable
+- Invalid JSON
+- API rate limit
+- Database unavailable
+- Redis unavailable
+- Vector database unavailable
+- Empty retrieval
+- Scout failure
+- Budget exceeded
+- Malicious fetched content
+
+Do not mark tests as passing unless they have actually been executed successfully.
+
+---
+
+# 17. DOCUMENTATION — EXTREMELY IMPORTANT
+
+Documentation is a mandatory deliverable, not an optional addition.
+
+Create comprehensive, professional documentation.
+
+## Root documentation
+
+### README.md
+
+Include:
+
+- Project overview
+- Main features
+- Architecture
+- Technology stack
+- Prerequisites
+- Repository structure
+- Environment setup
+- Local installation
+- Docker setup
+- Database setup
+- Database migrations
+- Starting services
+- Frontend setup
+- Backend setup
+- AI provider configuration
+- Data ingestion
+- Fine-tuning
+- Testing
+- Kubernetes deployment
+- GitHub Actions
+- Jenkins
+- Troubleshooting
+- Demo workflow
+
+A new developer must be able to follow the README and start the system.
+
+### docs/PROJECT_OVERVIEW.md
+
+Explain the purpose, goals, requirements, users, capabilities, and system boundaries.
+
+### docs/ARCHITECTURE.md
+
+Include:
+
+- System architecture
+- Module responsibilities
+- Service relationships
+- Database architecture
+- Data flow
+- Discover workflow
+- Validate workflow
+- Deployment architecture
+
+Use Mermaid diagrams.
+
+### docs/API_DOCUMENTATION.md
+
+Document:
+
+- Every endpoint
+- HTTP methods
+- Request bodies
+- Response schemas
+- Authentication
+- Error codes
+- Example requests
+- Example responses
+
+### docs/DATABASE_SCHEMA.md
+
+Include:
+
+- Tables
+- Columns
+- Data types
+- Primary keys
+- Foreign keys
+- Indexes
+- Relationships
+- ER diagram
+
+### docs/AI_AGENTS.md
+
+Explain:
+
+- All agents
+- Agent responsibilities
+- Agent prompts
+- Tool usage
+- Agent communication
+- Debate mechanism
+- Evidence requirements
+- Failure handling
+
+### docs/RAG_KNOWLEDGE_BASE.md
+
+Explain:
+
+- Data collection
+- Normalization
+- Deduplication
+- Chunking
+- Embeddings
+- Vector search
+- Keyword search
+- Reranking
+- Retrieval filters
+- Evidence IDs
+- Retrieval evaluation
+
+### docs/VERDICT_ENGINE.md
+
+Explain:
+
+- Six dimensions
+- Rubrics
+- Hard gates
+- Weights
+- Thresholds
+- Score calculation
+- Confidence calculation
+- Stability analysis
+- Challenge mechanism
+- What-if mechanism
+- Worked example
+
+Include formulas and worked calculations.
+
+### docs/FINETUNING.md
+
+Explain:
+
+- Dataset structure
+- Dataset collection
+- Manual verification
+- Train/test split
+- Model selection
+- LoRA/QLoRA
+- Training commands
+- Hyperparameters
+- Evaluation
+- Hosted model comparison
+- Model serving
+- Fallback behavior
+
+### docs/AGENTICOPS.md
+
+Explain:
+
+- Tracing
+- Replay
+- Budgets
+- Prompt registry
+- Rubric registry
+- Evaluation
+- Drift reports
+- Dashboard
+
+### docs/DOCKER_DEPLOYMENT.md
+
+Explain local development, Dockerfiles, Compose, images, volumes, networks, and environment configuration.
+
+### docs/KUBERNETES_DEPLOYMENT.md
+
+Include:
+
+- Cluster prerequisites
+- Namespace
+- Manifests
+- Secrets
+- ConfigMaps
+- Deployments
+- Services
+- Ingress
+- Persistent storage
+- NetworkPolicy
+- Probes
+- Resource limits
+- Autoscaling
+- Deployment commands
+- Rollback commands
+- Troubleshooting
+
+### docs/CICD.md
+
+Document GitHub Actions, branch protection, Jenkins, image registry, delivery pipeline, nightly evaluation, and rollback.
+
+### docs/TESTING.md
+
+Explain test organization, commands, coverage, fixtures, integration testing, and evaluation testing.
+
+### docs/SECURITY.md
+
+Document authentication, authorization, API security, secrets, data collection ethics, prompt injection protection, and network isolation.
+
+### docs/USER_GUIDE.md
+
+Explain how students use:
+
+- Registration
+- Profile setup
+- Discover
+- Validate
+- Verdict cards
+- Challenge
+- What-if
+- History
+- Comparison
+
+### docs/TROUBLESHOOTING.md
+
+Provide common errors and practical solutions.
+
+## Design decision records
+
+Create at least three professional records in:
+
+`docs/decisions/`
+
+Use the required template:
+
+- Title
+- Status
+- Context
+- Options
+- Decision
+- Why
+- Cost
+- AI use
+
+Document actual architectural decisions, not fictional decisions or fabricated performance measurements.
+
+## AI usage log
+
+Create:
+
+`docs/AI_USAGE_LOG.md`
+
+Use the required columns:
+
+- Date
+- Tool
+- What you asked for
+- What you changed
+- Why
+
+Do not invent human contributions or claim that a student reviewed code when that has not happened.
+
+## Contribution table
+
+Create:
+
+`docs/CONTRIBUTIONS.md`
+
+Include both student members, module ownership, pull requests authored/reviewed, approximate hours, and signature fields.
+
+Use placeholders where actual student information is unavailable.
+
+## Final report
+
+Create:
+
+`docs/FINAL_REPORT.md`
+
+Structure it according to the submission requirements:
+
+1. Summary and architectural changes.
+2. Modules and architecture.
+3. Verdict design.
+4. Tuning results and confusion matrix.
+5. Knowledge base and data sources.
+6. Retrieval evaluation.
+7. Fine-tuning and comparison.
+8. AgenticOps results.
+9. Platform and deployment.
+10. Known limitations and next steps.
+
+The final report must be evidence-based.
+
+Never fabricate training results, screenshots, evaluation metrics, deployment results, or contribution information.
+
+---
+
+# 18. REQUIRED REPOSITORY STRUCTURE
+
+Create a clean and professional monorepo based on the guide.
+
+Use this structure as the baseline:
+
+idea-generator-go-no-go/
+│
+├── README.md
+├── .env.example
+├── .gitignore
+├── .dockerignore
+├── docker-compose.yml
+├── Jenkinsfile
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   ├── tests/
+│   ├── package.json
+│   └── Dockerfile
+│
+├── services/
+│   ├── gateway/
+│   ├── profile/
+│   ├── orchestrator/
+│   ├── scouts/
+│   ├── tool-layer/
+│   ├── knowledge-base/
+│   ├── ingestion/
+│   ├── niche-analyst/
+│   ├── ideation/
+│   ├── validators/
+│   ├── scorer/
+│   ├── verdict/
+│   ├── critic/
+│   └── agentops/
+│
+├── jobs/
+│   ├── ingestion/
+│   ├── finetune/
+│   └── evaluation/
+│
+├── schemas/
+│
+├── database/
+│   └── migrations/
+│
+├── prompts/
+│
+├── rubrics/
+│   ├── demand_pain.yaml
+│   ├── competition.yaml
+│   ├── differentiation.yaml
+│   ├── feasibility.yaml
+│   ├── risk.yaml
+│   └── learning.yaml
+│
+├── config/
+│
+├── eval/
+│   ├── retrieval/
+│   ├── labelled/
+│   ├── fixtures/
+│   └── results/
+│
+├── scripts/
+│
+├── k8s/
+│
+├── .github/
+│   └── workflows/
+│
+├── docs/
+│   ├── decisions/
+│   ├── PROJECT_OVERVIEW.md
+│   ├── ARCHITECTURE.md
+│   ├── API_DOCUMENTATION.md
+│   ├── DATABASE_SCHEMA.md
+│   ├── AI_AGENTS.md
+│   ├── RAG_KNOWLEDGE_BASE.md
+│   ├── VERDICT_ENGINE.md
+│   ├── FINETUNING.md
+│   ├── AGENTICOPS.md
+│   ├── DOCKER_DEPLOYMENT.md
+│   ├── KUBERNETES_DEPLOYMENT.md
+│   ├── CICD.md
+│   ├── TESTING.md
+│   ├── SECURITY.md
+│   ├── USER_GUIDE.md
+│   ├── TROUBLESHOOTING.md
+│   ├── AI_USAGE_LOG.md
+│   ├── CONTRIBUTIONS.md
+│   └── FINAL_REPORT.md
+│
+└── tests/
+
+You may introduce additional folders if required.
+
+Every deployable module must remain independently identifiable and deployable.
+
+---
+
+# 19. IMPLEMENTATION STRATEGY
+
+Do not attempt to produce the entire project in one enormous unstructured code dump.
+
+Work in controlled implementation phases.
+
+Each phase must produce working files and documentation.
+
+## PHASE 1 — REQUIREMENTS AND ARCHITECTURE
+
+- Read both source files.
+- Build the requirements traceability matrix.
+- Design the complete architecture.
+- Identify service boundaries.
+- Define data schemas.
+- Define API contracts.
+- Define database relationships.
+- Create Mermaid diagrams.
+- Create the initial repository structure.
+- Document architecture decisions.
+
+Deliverable: Architecture and project foundation.
+
+## PHASE 2 — CORE APPLICATION FOUNDATION
+
+- Configure frontend.
+- Configure FastAPI services.
+- Configure PostgreSQL.
+- Configure Redis.
+- Configure migrations.
+- Configure authentication.
+- Implement profile management.
+- Implement API Gateway.
+- Implement service health checks.
+- Implement Docker Compose.
+
+Deliverable: A functioning application foundation.
+
+## PHASE 3 — KNOWLEDGE BASE AND DATA INGESTION
+
+- Implement M5.
+- Implement M4.
+- Implement M6.
+- Implement M6i.
+- Implement embedding generation.
+- Implement hybrid retrieval.
+- Implement deduplication.
+- Implement evidence IDs.
+- Implement retrieval evaluation.
+- Provide initial seed data.
+
+Deliverable: Working knowledge base and ingestion pipeline.
+
+## PHASE 4 — AI AGENTS AND WORKFLOWS
+
+- Implement M7.
+- Implement M8.
+- Implement M9.
+- Implement M12.
+- Implement M3.
+- Implement Discover.
+- Implement Validate.
+- Implement parallel agent execution.
+- Implement SSE progress updates.
+
+Deliverable: Working multi-agent workflows.
+
+## PHASE 5 — VERDICT ENGINE
+
+- Implement M11.
+- Implement six dimensions.
+- Implement all four hard gates.
+- Implement weights.
+- Implement thresholds.
+- Implement confidence.
+- Implement sensitivity.
+- Implement Challenge.
+- Implement What-if.
+- Write extensive unit tests.
+
+Deliverable: Deterministic, fully tested verdict engine.
+
+## PHASE 6 — FINE-TUNING
+
+- Implement M10.
+- Implement M10t.
+- Build dataset tools.
+- Build training pipeline.
+- Build evaluation pipeline.
+- Implement model-serving API.
+- Implement hosted fallback.
+- Document training.
+
+Deliverable: Reproducible fine-tuning and serving pipeline.
+
+## PHASE 7 — AGENTICOPS
+
+- Implement traces.
+- Implement replay.
+- Implement budgets.
+- Implement prompt registry.
+- Implement rubric registry.
+- Implement evaluation harness.
+- Implement drift reporting.
+- Implement monitoring.
+
+Deliverable: Observable and controlled AI agent infrastructure.
+
+## PHASE 8 — COMPLETE FRONTEND
+
+- Implement all required pages.
+- Connect real APIs.
+- Implement loading and error states.
+- Implement live progress.
+- Implement verdict cards.
+- Implement challenge and what-if.
+- Implement history and comparison.
+- Implement dashboards.
+
+Deliverable: Complete functional user experience.
+
+## PHASE 9 — DEVOPS AND KUBERNETES
+
+- Create all Dockerfiles.
+- Validate Compose.
+- Create Kubernetes manifests.
+- Implement NetworkPolicy.
+- Implement persistent storage.
+- Configure resource limits.
+- Configure probes.
+- Implement GitHub Actions.
+- Implement Jenkins.
+- Document deployment and rollback.
+
+Deliverable: Complete deployment infrastructure.
+
+## PHASE 10 — TESTING AND FINAL DOCUMENTATION
+
+- Execute all tests.
+- Fix integration failures.
+- Verify database migrations.
+- Verify API contracts.
+- Verify workflows.
+- Verify security.
+- Verify Docker builds.
+- Validate Kubernetes manifests.
+- Validate documentation.
+- Complete final report.
+- Create submission checklist.
+
+Deliverable: Submission-ready project.
+
+---
+
+# 20. CRITICAL DEVELOPMENT RULES
+
+These rules must be followed throughout development.
+
+1. Do not omit any required module.
+2. Do not collapse the architecture into a single monolithic backend.
+3. Do not create disconnected microservices that cannot communicate.
+4. Do not create fake agent activity.
+5. Do not hardcode verdicts.
+6. Do not hardcode AI responses.
+7. Do not invent evidence or source URLs.
+8. Do not fabricate market statistics.
+9. Do not let an LLM determine the final verdict.
+10. Do not allow the browser to access external APIs directly.
+11. Do not expose credentials.
+12. Do not exceed configured agent budgets.
+13. Do not ignore API errors.
+14. Do not ignore missing evidence.
+15. Do not silently skip failing tests.
+16. Do not claim an unexecuted deployment succeeded.
+17. Do not claim that fine-tuning happened without actual training.
+18. Do not use placeholder implementations for required production functionality.
+19. Keep prompts and rubrics version-controlled.
+20. Keep all modules independently testable.
+21. Use consistent schemas and error formats.
+22. Keep code modular, typed, and maintainable.
+23. Add useful comments for complex business logic.
+24. Document every important architectural decision.
+25. Keep README instructions synchronized with the actual project.
+
+Whenever a limitation exists, explain it honestly and provide the implementation needed to remove it.
+
+---
+
+# 21. ACCEPTANCE CRITERIA
+
+The project is not complete until the following requirements are satisfied or their external-infrastructure limitations are explicitly documented.
+
+## Functional acceptance
+
+- [ ] Registration and login work.
+- [ ] Profile can be saved and edited.
+- [ ] Profile changes influence recommendations.
+- [ ] Discover workflow executes.
+- [ ] Validate workflow executes.
+- [ ] Agents work through real backend integrations.
+- [ ] Progress updates stream live.
+- [ ] Expensive operations require approval.
+- [ ] Evidence is retrieved and linked.
+- [ ] All six scores are calculated.
+- [ ] All four hard gates work.
+- [ ] Verdict is calculated deterministically.
+- [ ] Confidence is calculated correctly.
+- [ ] Sensitivity analysis works.
+- [ ] Challenge functionality works.
+- [ ] What-if creates a new version.
+- [ ] History works.
+- [ ] Idea comparison works.
+- [ ] INSUFFICIENT EVIDENCE is handled correctly.
+
+## Data and AI acceptance
+
+- [ ] Official source integrations implemented.
+- [ ] At least three sources supported.
+- [ ] At least 1,500 cards target.
+- [ ] Hybrid retrieval implemented.
+- [ ] Reranking implemented.
+- [ ] At least 20 retrieval evaluation queries.
+- [ ] Six versioned scoring rubrics.
+- [ ] Fine-tuning dataset preparation implemented.
+- [ ] At least 300 training examples target.
+- [ ] At least 60 manually checked examples target.
+- [ ] Fine-tuned and hosted model comparison implemented.
+- [ ] Fallback implemented.
+- [ ] Evidence IDs validated.
+
+## Infrastructure acceptance
+
+- [ ] Independent module Dockerfiles.
+- [ ] At least six distinct container images.
+- [ ] Docker Compose works.
+- [ ] Kubernetes manifests validate.
+- [ ] All workloads have appropriate health checks.
+- [ ] Resource requests and limits configured.
+- [ ] NetworkPolicy implemented and tested.
+- [ ] GitHub Actions implemented.
+- [ ] Jenkins pipeline implemented.
+- [ ] Rollout and rollback documented.
+
+## AgenticOps acceptance
+
+- [ ] Complete tracing.
+- [ ] Replay command.
+- [ ] Budget enforcement.
+- [ ] Versioned prompts.
+- [ ] Versioned rubrics.
+- [ ] Evaluation harness.
+- [ ] Drift reports.
+- [ ] Monitoring dashboard.
+- [ ] Required failure behavior tests.
+
+## Documentation acceptance
+
+- [ ] Complete README.
+- [ ] Architecture documentation.
+- [ ] API documentation.
+- [ ] Database documentation.
+- [ ] Agent documentation.
+- [ ] RAG documentation.
+- [ ] Verdict documentation.
+- [ ] Fine-tuning documentation.
+- [ ] AgenticOps documentation.
+- [ ] Docker documentation.
+- [ ] Kubernetes documentation.
+- [ ] CI/CD documentation.
+- [ ] Testing documentation.
+- [ ] Security documentation.
+- [ ] User guide.
+- [ ] Troubleshooting guide.
+- [ ] Three design decision records.
+- [ ] AI usage log.
+- [ ] Contribution table.
+- [ ] Final report.
+
+---
+
+# 22. HOW YOU MUST WORK WITH GOOGLE AI STUDIO
+
+You must work as an autonomous implementation assistant, but you must also preserve project quality.
+
+At the beginning:
+
+1. Inspect the available development environment.
+2. Confirm whether you can create and edit project files.
+3. Inspect the attached Markdown documents.
+4. Produce the requirements traceability matrix.
+5. Present the proposed architecture.
+6. Identify any genuine blockers.
+
+Then start implementation.
+
+Do not stop after generating a plan.
+
+Continue generating the actual project files.
+
+For every phase:
+
+1. Explain briefly what is being implemented.
+2. Create the actual files.
+3. Provide complete implementation code.
+4. Add corresponding tests.
+5. Update documentation.
+6. Check dependencies and imports.
+7. Check integration contracts.
+8. Report what is complete.
+9. Report what remains.
+10. Move to the next phase.
+
+If the environment has a file-editing or application-building capability, use it to create the actual project rather than only displaying code.
+
+If you encounter output or context limits, split implementation into logical batches and maintain a persistent progress document:
+
+`docs/IMPLEMENTATION_STATUS.md`
+
+This file must contain:
+
+- Completed phases
+- Completed modules
+- Files created
+- Tests executed
+- Test results
+- Known bugs
+- Remaining tasks
+- Next implementation step
+
+At the beginning of every continuation, read this file and inspect the existing code before making changes.
+
+Never regenerate already completed files unnecessarily.
+
+Never replace working code with incomplete examples.
+
+Maintain consistent architecture and naming across all implementation batches.
+
+---
+
+# 23. FINAL DELIVERY REQUIREMENTS
+
+At the end, provide:
+
+1. Complete project source code.
+2. Full frontend.
+3. All backend services.
+4. All required agent implementations.
+5. All database schemas and migrations.
+6. All RAG and ingestion components.
+7. Verdict Engine.
+8. Fine-tuning pipeline.
+9. AgenticOps.
+10. Dockerfiles.
+11. Docker Compose.
+12. Kubernetes manifests.
+13. GitHub Actions workflows.
+14. Jenkinsfile.
+15. Complete documentation.
+16. Unit and integration tests.
+17. Environment configuration example.
+18. Seed/demo dataset.
+19. Setup and execution commands.
+20. Final acceptance checklist.
+
+Provide exact commands for:
+
+- Installing dependencies.
+- Configuring environment variables.
+- Starting the application locally.
+- Running database migrations.
+- Running tests.
+- Running ingestion.
+- Starting the frontend.
+- Starting backend services.
+- Running Docker Compose.
+- Building Docker images.
+- Deploying to Kubernetes.
+- Running evaluation.
+- Starting Jenkins pipeline.
+
+Also provide a final report with three categories:
+
+**IMPLEMENTED AND VERIFIED:** Features whose implementation and successful execution have been verified.
+
+**IMPLEMENTED BUT NOT VERIFIED:** Features implemented but not successfully tested in the available environment.
+
+**REQUIRES EXTERNAL CONFIGURATION:** Features requiring API keys, GPUs, registries, external services, or cluster credentials.
+
+Never falsely mark a feature complete.
+
+---
+
+# 24. FINAL INSTRUCTION
+
+Your objective is to produce a complete and professionally engineered implementation of the Idea Generator with Go / No-Go semester project.
+
+The two uploaded Markdown files are the authoritative specifications.
+
+Follow them throughout the entire development process.
+
+Prioritize:
+
+1. Correctness
+2. Complete requirements coverage
+3. Real functionality
+4. Modular architecture
+5. Security
+6. Explainability
+7. Testability
+8. Documentation
+9. Deployment readiness
+10. Professional user experience
+
+Do not sacrifice backend functionality, AI architecture, evidence quality, testing, or DevOps requirements for visual appearance.
+
+Do not stop after building the frontend.
+
+Do not stop after building the backend.
+
+Do not stop after generating a project structure.
+
+Build the complete system in phases, verify each phase, and maintain implementation status until all requirements are addressed.
+
+**START NOW: Read both attached Markdown documents, create the requirements traceability matrix, propose the architecture, and immediately begin Phase 1.**
