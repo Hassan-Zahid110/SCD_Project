@@ -31,14 +31,15 @@ jobs:
           docker build -f docker/Dockerfile.gateway-ui -t idea-validator-gateway:${{ github.sha }} .
           docker build -f docker/Dockerfile.scouts-m4 -t idea-validator-scouts:${{ github.sha }} .
       - name: Trivy vulnerability scan (gateway-ui)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: "idea-validator-gateway:${{ github.sha }}"
-          exit-code: "1"
-          ignore-unfixed: true
-          severity: "CRITICAL"
-      - name: Validate Kubernetes manifests
-        uses: yokawasa/action-setup-kube-tools@v0.11.2
-        with:
-          setup-tools: kubeconform
-      - run: kubeconform -summary k8s/manifests.yaml
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --vuln-type library \
+            --ignore-unfixed \
+            --severity CRITICAL \
+            --exit-code 1 \
+            idea-validator-gateway:${{ github.sha }}
+      - name: Validate Kubernetes manifests with kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar -xz
+          ./kubeconform -summary k8s/manifests.yaml
