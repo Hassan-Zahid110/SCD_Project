@@ -1,4 +1,4 @@
-# Kubernetes Deployment Manifests (Namespace: idea-validator)
+# Full Kubernetes Deployment Manifests (Namespace: idea-validator)
 # Apply with: kubectl apply -f k8s/manifests.yaml
 # Requires a NetworkPolicy-enforcing CNI such as Calico or Cilium.
 apiVersion: v1
@@ -15,10 +15,16 @@ data:
   BUDGET_MAX_COST_USD: "0.25"
   BUDGET_MAX_TOKENS: "60000"
   BUDGET_MAX_STEPS: "40"
+  BUDGET_MAX_PAGES: "12"
   T_GO: "70"
   T_NO: "50"
   FLOOR: "1.5"
   RUBRICS_VERSION: "r5"
+  REDIS_URL: "redis://redis.idea-validator.svc.cluster.local:6379/0"
+  TOOL_LAYER_URL: "http://tool-layer-m5.idea-validator.svc.cluster.local:3002"
+  KB_SERVICE_URL: "http://kb-rag-m6.idea-validator.svc.cluster.local:3003"
+  VERDICT_SERVICE_URL: "http://verdict-m11.idea-validator.svc.cluster.local:3004"
+  SCORER_SERVICE_URL: "http://scorer-m10.idea-validator.svc.cluster.local:3005"
 ---
 apiVersion: v1
 kind: Secret
@@ -29,8 +35,147 @@ type: Opaque
 stringData:
   # Populate via kubectl create secret or external secret manager (never commit real secrets)
   GEMINI_API_KEY: "REPLACE_ME_IN_CLUSTER"
-  DATABASE_URL: "postgresql://validator:REPLACE_ME@postgres:5432/idea_validator"
+  POSTGRES_PASSWORD: "REPLACE_ME_IN_CLUSTER"
+  DATABASE_URL: "postgresql://validator:REPLACE_ME@postgres.idea-validator.svc.cluster.local:5432/idea_validator"
 ---
+# Persistent Volume Claim for Knowledge Base vector store & AgenticOps JSONL traces
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-data-pvc
+  namespace: idea-validator
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+# M2 StatefulSet: PostgreSQL + pgvector
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: idea-validator
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: pgvector/pgvector:pg16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: idea_validator
+            - name: POSTGRES_USER
+              value: validator
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: idea-validator-secrets
+                  key: POSTGRES_PASSWORD
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "validator", "-d", "idea_validator"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "validator", "-d", "idea_validator"]
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: pg-data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: pg-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: idea-validator
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# M2 Cache: Redis
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: idea-validator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: idea-validator
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+---
+# M1 Web UI & API Gateway (Autoscaled)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -58,7 +203,7 @@ spec:
         runAsUser: 10001
       containers:
         - name: gateway-ui
-          image: ghcr.io/your-org/idea-validator-gateway:COMMIT_SHA
+          image: ghcr.io/hassan-zahid110/idea-validator-gateway:COMMIT_SHA
           ports:
             - containerPort: 3000
           envFrom:
@@ -118,6 +263,91 @@ spec:
           type: Utilization
           averageUtilization: 70
 ---
+# Single-entry Ingress for M1 Web UI & API Gateway
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: idea-validator-ingress
+  namespace: idea-validator
+spec:
+  rules:
+    - host: idea-validator.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway-ui
+                port:
+                  number: 80
+---
+# M3 Orchestrator & Multi-Agent Coordinator (M7, M8, M9, M12)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: orchestrator
+  template:
+    metadata:
+      labels:
+        app: orchestrator
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: orchestrator
+          image: ghcr.io/hassan-zahid110/idea-validator-orchestrator:COMMIT_SHA
+          ports:
+            - containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: verdict-config
+            - secretRef:
+                name: idea-validator-secrets
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 3001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3001
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator
+  namespace: idea-validator
+spec:
+  selector:
+    app: orchestrator
+  ports:
+    - port: 3001
+      targetPort: 3001
+---
 # M5 Tool Layer — ONLY workload permitted to egress to the public internet
 apiVersion: apps/v1
 kind: Deployment
@@ -126,6 +356,11 @@ metadata:
   namespace: idea-validator
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: tool-layer
@@ -141,17 +376,24 @@ spec:
         runAsUser: 10001
       containers:
         - name: tool-layer
-          image: ghcr.io/your-org/idea-validator-m5:COMMIT_SHA
+          image: ghcr.io/hassan-zahid110/idea-validator-m5:COMMIT_SHA
           ports:
-            - containerPort: 3000
+            - containerPort: 3002
+          envFrom:
+            - configMapRef:
+                name: verdict-config
           readinessProbe:
             httpGet:
               path: /api/ready
-              port: 3000
+              port: 3002
+            initialDelaySeconds: 5
+            periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /api/health
-              port: 3000
+              port: 3002
+            initialDelaySeconds: 15
+            periodSeconds: 20
           resources:
             requests:
               cpu: 100m
@@ -160,7 +402,222 @@ spec:
               cpu: 400m
               memory: 256Mi
 ---
-# M4 Scheduled Scout CronJob (runs every 6 hours)
+apiVersion: v1
+kind: Service
+metadata:
+  name: tool-layer-m5
+  namespace: idea-validator
+spec:
+  selector:
+    app: tool-layer
+  ports:
+    - port: 3002
+      targetPort: 3002
+---
+# M6 Knowledge Base (Hybrid RAG)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kb-rag-m6
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: kb-rag
+  template:
+    metadata:
+      labels:
+        app: kb-rag
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: kb-rag
+          image: ghcr.io/hassan-zahid110/idea-validator-kb:COMMIT_SHA
+          ports:
+            - containerPort: 3003
+          envFrom:
+            - configMapRef:
+                name: verdict-config
+            - secretRef:
+                name: idea-validator-secrets
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 3003
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3003
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: app-data
+              mountPath: /app/data
+      volumes:
+        - name: app-data
+          persistentVolumeClaim:
+            claimName: app-data-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kb-rag-m6
+  namespace: idea-validator
+spec:
+  selector:
+    app: kb-rag
+  ports:
+    - port: 3003
+      targetPort: 3003
+---
+# M11 Deterministic Verdict Engine (Zero LLM)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: verdict-m11
+  namespace: idea-validator
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: verdict-m11
+  template:
+    metadata:
+      labels:
+        app: verdict-m11
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: verdict-m11
+          image: ghcr.io/hassan-zahid110/idea-validator-verdict:COMMIT_SHA
+          ports:
+            - containerPort: 3004
+          envFrom:
+            - configMapRef:
+                name: verdict-config
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 3004
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3004
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 400m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: verdict-m11
+  namespace: idea-validator
+spec:
+  selector:
+    app: verdict-m11
+  ports:
+    - port: 3004
+      targetPort: 3004
+---
+# M10 Scoring Model Service (Fine-tuned LoRA + Hosted Fallback)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scorer-m10
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: scorer-m10
+  template:
+    metadata:
+      labels:
+        app: scorer-m10
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: scorer-m10
+          image: ghcr.io/hassan-zahid110/idea-validator-scorer:COMMIT_SHA
+          ports:
+            - containerPort: 3005
+          envFrom:
+            - configMapRef:
+                name: verdict-config
+            - secretRef:
+                name: idea-validator-secrets
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 3005
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3005
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi
+            limits:
+              cpu: 800m
+              memory: 768Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scorer-m10
+  namespace: idea-validator
+spec:
+  selector:
+    app: scorer-m10
+  ports:
+    - port: 3005
+      targetPort: 3005
+---
+# M4/M6i Scheduled Scout & Ingestion CronJob (every 6 hours)
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -175,11 +632,56 @@ spec:
           labels:
             app: scouts-m4
         spec:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
           restartPolicy: OnFailure
           containers:
             - name: scout
-              image: ghcr.io/your-org/idea-validator-gateway:COMMIT_SHA
-              command: ["node", "-e", "fetch('http://gateway-ui/api/health').then(r=>console.log(r.status))"]
+              image: ghcr.io/hassan-zahid110/idea-validator-scouts:COMMIT_SHA
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 400m
+                  memory: 256Mi
+              volumeMounts:
+                - name: app-data
+                  mountPath: /app/data
+          volumes:
+            - name: app-data
+              persistentVolumeClaim:
+                claimName: app-data-pvc
+---
+# M13 Nightly Evaluation Harness Job
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eval-harness
+  namespace: idea-validator
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        app: eval-harness
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      restartPolicy: Never
+      containers:
+        - name: eval
+          image: ghcr.io/hassan-zahid110/idea-validator-gateway:COMMIT_SHA
+          command: ["npm", "test"]
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
 ---
 # Default-deny egress NetworkPolicy for the entire namespace
 apiVersion: networking.k8s.io/v1
