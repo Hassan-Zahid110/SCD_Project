@@ -1,0 +1,234 @@
+# Kubernetes Deployment Manifests (Namespace: idea-validator)
+# Apply with: kubectl apply -f k8s/manifests.yaml
+# Requires a NetworkPolicy-enforcing CNI such as Calico or Cilium.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: idea-validator
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: verdict-config
+  namespace: idea-validator
+data:
+  BUDGET_MAX_COST_USD: "0.25"
+  BUDGET_MAX_TOKENS: "60000"
+  BUDGET_MAX_STEPS: "40"
+  T_GO: "70"
+  T_NO: "50"
+  FLOOR: "1.5"
+  RUBRICS_VERSION: "r5"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: idea-validator-secrets
+  namespace: idea-validator
+type: Opaque
+stringData:
+  # Populate via kubectl create secret or external secret manager (never commit real secrets)
+  GEMINI_API_KEY: "REPLACE_ME_IN_CLUSTER"
+  DATABASE_URL: "postgresql://validator:REPLACE_ME@postgres:5432/idea_validator"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-ui
+  namespace: idea-validator
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: gateway-ui
+      tier: api
+  template:
+    metadata:
+      labels:
+        app: gateway-ui
+        tier: api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: gateway-ui
+          image: ghcr.io/your-org/idea-validator-gateway:COMMIT_SHA
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: verdict-config
+            - secretRef:
+                name: idea-validator-secrets
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: 600m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-ui
+  namespace: idea-validator
+spec:
+  selector:
+    app: gateway-ui
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gateway-ui-hpa
+  namespace: idea-validator
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gateway-ui
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+# M5 Tool Layer — ONLY workload permitted to egress to the public internet
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tool-layer-m5
+  namespace: idea-validator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tool-layer
+      egress: internet-allowed
+  template:
+    metadata:
+      labels:
+        app: tool-layer
+        egress: internet-allowed
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: tool-layer
+          image: ghcr.io/your-org/idea-validator-m5:COMMIT_SHA
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 3000
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 400m
+              memory: 256Mi
+---
+# M4 Scheduled Scout CronJob (runs every 6 hours)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scout-ingestion
+  namespace: idea-validator
+spec:
+  schedule: "0 */6 * * *"
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: scouts-m4
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: scout
+              image: ghcr.io/your-org/idea-validator-gateway:COMMIT_SHA
+              command: ["node", "-e", "fetch('http://gateway-ui/api/health').then(r=>console.log(r.status))"]
+---
+# Default-deny egress NetworkPolicy for the entire namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: idea-validator
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # Allow DNS resolution
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Allow intra-namespace service-to-service traffic
+    - to:
+        - podSelector: {}
+---
+# Allow public internet egress STRICTLY for M5 Tool Layer pods
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-m5-internet-egress
+  namespace: idea-validator
+spec:
+  podSelector:
+    matchLabels:
+      app: tool-layer
+      egress: internet-allowed
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
