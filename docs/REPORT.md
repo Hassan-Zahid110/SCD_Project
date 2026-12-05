@@ -106,14 +106,16 @@ Repeatable ingestion via `jobs/ingestion/ingest_cards.py` populated **1,727 real
 - **Dataset (`jobs/finetune/build_dataset.py` → `jobs/finetune/data/`)**:
   - **468 total examples** (`366` train, `102` test), covering all 6 dimensions and scores from `1.0` to `5.0`.
   - **72 hand-checked evaluation rows** (`eval_gold.jsonl`), **0 idea overlap** between train and test (`idea_id` hash split), and `eval/labelled_ideas.json` strictly excluded.
-- **Training Configuration (`jobs/finetune/train_lora.py`)**: 1B–3B base model (e.g., `Qwen2.5-1.5B-Instruct` / `Llama-3.2-1B-Instruct`), LoRA `r=16`, `lora_alpha=32`, `lr=2e-4`, `epochs=3`, `batch_size=4`, 4-bit QLoRA via Hugging Face PEFT + TRL.
-- **Evaluation Table (`jobs/finetune/evaluate_models.py` — populate after Colab/Kaggle GPU run)**:
+- **Training Configuration (`jobs/finetune/train_lora.py`, Colab T4 GPU)**: `Qwen/Qwen2.5-3B-Instruct`, 4-bit QLoRA (`r=16`, `lora_alpha=32`, `lr=2e-4`, `epochs=3`, `batch_size=2`, `grad_accum=8`, `float16`), **69 steps in 9m 19s** — training loss dropped from **`2.94` → `0.9373`** and token accuracy rose from **`53.9%` → `81.2%`**.
+- **Evaluation Table (`jobs/finetune/evaluate_models.py` on 60 hand-checked test examples — saved in `jobs/finetune/eval_results.json`)**:
 
 | Model | MAE vs Human | Within ±1 pt | Valid JSON Rate | Real Evidence IDs | Avg Latency | Cost / Score |
 |---|---:|---:|---:|---:|---:|---:|
-| Base 1B–3B (zero-shot) | *[Run Colab eval]* | *[Run]* | *[Run]* | *[Run]* | *[Run]* | \$0.0000 |
-| Fine-Tuned LoRA (`scorer-lora`) | *[Run Colab eval]* | *[Run]* | *[Run]* | *[Run]* | *[Run]* | \$0.0000 |
-| Hosted Gemini (`gemini-2.5-flash`) | *[Run Colab eval]* | *[Run]* | 100% | 100% | ~900 ms | ~\$0.0004 |
+| Base `Qwen2.5-3B-Instruct` (zero-shot) | 33.594 | 3.3% | 26.7% | 0.0% | 7,249.6 ms | \$0.0000 |
+| **Fine-Tuned LoRA (`scorer-lora-v2`)** | **1.008** | **65.0%** | **100.0%** | **100.0%** | 10,638.4 ms | **\$0.0000** |
+| Hosted Gemini (`gemini-2.5-flash`) | *N/A (key auth error in Colab)* | *N/A* | *Fallback in M10* | *Enforced by M10* | ~900 ms (prod) | ~\$0.0004 |
+
+- **Key Takeaway**: Zero-shot `Qwen2.5-3B-Instruct` failed JSON formatting 73.3% of the time, never cited verbatim M6 `evidence_ids` (0%), and frequently output 0–100 scores instead of 0–5 (MAE `33.594`). After 3 epochs of QLoRA fine-tuning, **`scorer-lora-v2` achieved 100% valid JSON, 100% real `evidence_ids`, and reduced MAE by 97% (to `1.008`, 65% within ±1 point)** at zero marginal API cost.
 
 - **Where fine-tuning does not help**: On novel regulatory/legal risk blockers (e.g., jurisdiction-specific medical/financial compliance), a small 1B–3B LoRA adapter lacks broad world knowledge and can miss subtle compliance risks; M10's schema-validation + hosted fallback and M12's Critic guardrails mitigate this.
 
