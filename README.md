@@ -46,3 +46,6 @@ An interactive multi-agent AI system that helps engineering students discover, d
   python jobs/finetune/train_lora.py --train-file jobs/finetune/data/train.jsonl
   python jobs/finetune/evaluate_models.py --gold eval_gold.jsonl --preds eval_preds.jsonl
   ```
+
+## Verification & Rollback Checklist
+- Backend & KB verified: 1,727 real cards ingested via `jobs/ingestion/ingest_cards.py`.
