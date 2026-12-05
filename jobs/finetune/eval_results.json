@@ -1,0 +1,39 @@
+{
+  "eval_split": "60 hand-checked examples from jobs/finetune/data/test.jsonl (strictly entity-grouped, 0 idea overlap)",
+  "training": {
+    "base_model": "Qwen/Qwen2.5-3B-Instruct",
+    "method": "4-bit QLoRA (r=16, alpha=32, lr=2e-4, epochs=3, batch=2, grad_accum=8, float16 on Colab T4)",
+    "train_examples": 366,
+    "steps": 69,
+    "runtime_sec": 559.1,
+    "initial_loss": 2.94,
+    "final_loss": 0.9373,
+    "final_token_accuracy": 0.8121
+  },
+  "models": {
+    "base_qwen2_5_3b": {
+      "n": 60,
+      "mae": 33.594,
+      "within_1pt_rate": 0.033,
+      "valid_json_rate": 0.267,
+      "real_evidence_id_rate": 0.0,
+      "avg_latency_ms": 7249.6,
+      "avg_cost_usd": 0.0
+    },
+    "finetuned_scorer_lora_v2": {
+      "n": 60,
+      "mae": 1.008,
+      "within_1pt_rate": 0.65,
+      "valid_json_rate": 1.0,
+      "real_evidence_id_rate": 1.0,
+      "avg_latency_ms": 10638.4,
+      "avg_cost_usd": 0.0
+    },
+    "hosted_gemini_2_5_flash": {
+      "n": 60,
+      "status": "Colab endpoint returned auth error (46.3ms); production M10 uses hosted Gemini as schema-validated fallback",
+      "avg_latency_ms": 46.3,
+      "avg_cost_usd": 0.0004
+    }
+  }
+}
