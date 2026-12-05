@@ -145,13 +145,59 @@ Repeatable ingestion via `jobs/ingestion/ingest_cards.py` populated **1,727 real
 
 ---
 
-## 9. Required Screenshots Checklist (for PDF Appendix)
-Capture and attach with one-line captions:
-1. Protected `main` branch settings & PR `#37` / `#43` with required checks + 1 review.
-2. Merge-conflict PR (**PR #42** — `docs/conflict-demo-faisal` resolving `README.md` conflict).
-3. Failing GitHub Actions runs (**#46985938119**, **#46987373952**) and Green GitHub Actions run (**#46988205306**).
-4. Green and failing Jenkins pipeline runs.
-5. `kubectl get pods -n idea-validator` (all pods running), `kubectl rollout status` + `kubectl rollout undo`.
-6. NetworkPolicy test (`curl` failing from `gateway-ui` pod, succeeding from `tool-layer-m5` pod).
-7. Web UI (`http://localhost:3000`): Profile, Discover results, Verdict Card, Challenge, What-If v2, `INSUFFICIENT_EVIDENCE`.
-8. AgenticOps: JSONL trace, dashboard/metrics, drift report, retrieval result, and fine-tuning comparison table.
+## 9. Screenshots Appendix
+
+### 9.1 GitHub Workflow, Branch Protection & CI/CD
+![Protected main branch rule](screenshots/06_github_branch_protection.jpg)
+*Figure 1: Protected `main` branch requiring pull requests, 1 approving peer review, and required CI checks.*
+
+![Protected PR #46 merged into main](screenshots/07_github_pr46_protected_merge.jpg)
+*Figure 2: Release PR #46 (`dev` → `main`) approved by `Hassan-Zahid110` with both required checks passing before merge.*
+
+![Intentional merge-conflict PR #42](screenshots/09_github_pr42_merge_conflict.jpg)
+*Figure 3: Intentional merge-conflict resolution in PR #42 (`docs/conflict-demo-faisal`) preserving both branches' edits in `README.md`.*
+
+![Green GitHub Actions run #47581487224](screenshots/08_github_actions_green.jpg)
+*Figure 4: Green GitHub Actions run (`#47581487224`) passing `lint-typecheck-and-test` (21s) and `docker-and-security-scan` (57s, Trivy + `kubeconform`).*
+
+![Failing GitHub Actions run #46987373952 (Trivy)](screenshots/10_github_actions_fail_trivy.jpg)
+*Figure 5: Failing GitHub Actions run (`#46987373952`) where Trivy blocked merge after catching CRITICAL CVEs in `esbuild@0.25.12` and bundled `npm`.*
+
+![Failing GitHub Actions run #46985938119 (Typecheck)](screenshots/11_github_actions_fail_lint.jpg)
+*Figure 6: Failing GitHub Actions run (`#46985938119`) catching TypeScript typecheck errors before merge.*
+
+### 9.2 Jenkins Delivery Pipeline & Kubernetes (Calico NetworkPolicy)
+![Jenkins dashboard](screenshots/01_jenkins_dashboard.png)
+*Figure 7: Local Jenkins dashboard (`localhost:8080`) showing both passing (`idea-validator-delivery`) and failing-gate (`idea-validator-delivery-failing-gate`) jobs.*
+
+![Green Jenkins delivery console](screenshots/02_jenkins_green_console.png)
+*Figure 8: Green Jenkins delivery build `#1` verifying Dockerfiles, 1,727-card KB snapshot, 468-row dataset stats, and live `/api/health` smoke test.*
+
+![Failing Jenkins delivery console](screenshots/03_jenkins_failing_console.png)
+*Figure 9: Failing Jenkins build `#1` halting delivery when the retrieval quality gate drops below baseline and printing the `kubectl rollout undo` rollback command.*
+
+![Kubernetes pods, rollout, rollback, and Calico NetworkPolicy](screenshots/05_k8s_pods_rollout_netpol.png)
+*Figure 10: All 11 pods healthy in `idea-validator` (`kind` + Calico CNI), zero-downtime rolling update + `kubectl rollout undo`, and NetworkPolicy proof (`gateway-ui` blocked vs. `tool-layer-m5` HTTP 200).*
+
+### 9.3 Web Interface, Multi-Agent Workflows & AgenticOps
+![Landing page and worked-example simulator](screenshots/04_app_landing_simulator.png)
+*Figure 11: Public landing page and interactive Section 5.4 worked-example verdict simulator (`localhost:3000`).*
+
+![Student profile and constraints](screenshots/15_ui_profile_settings.jpg)
+*Figure 12: Student Profile & Constraints (M2) showing 288-hour Feasibility Hard Gate budget, Portfolio weights, and server-side AI guardrails.*
+
+![Discover workflow completed with 3-round debate](screenshots/14_ui_discover_results.jpg)
+*Figure 13: Multi-Agent Discover workflow (Step 8/8: 3 validated survivors, 1 defeated in debate) with Round 3 Skeptic/Critic entries citing M6 `evidence_ids`.*
+
+![Compare two ideas across 6 dimensions](screenshots/13_ui_compare_ideas.jpg)
+*Figure 14: Side-by-side 6-dimension radar overlay and delta comparison (`SlideSync` GO 89.0 vs. `MigraLock` GO 86.5).*
+
+![AgenticOps dashboard, latency, drift report, and JSONL replay](screenshots/12_ui_agenticops_dashboard.jpg)
+*Figure 15: M13 AgenticOps dashboard showing per-run cost (`$0.0074`), per-agent latency chart, Data & Verdict Drift Report, and zero-cost deterministic JSONL replay.*
+
+### 9.4 M10t Offline QLoRA Fine-Tuning (Colab T4 GPU)
+![Colab QLoRA training loss curve](screenshots/colab_1.png)
+*Figure 16: Colab T4 4-bit QLoRA training of `Qwen/Qwen2.5-3B-Instruct` over 366 examples (3 epochs / 69 steps): loss dropped from `2.94` to `0.9373` and token accuracy reached `81.2%`.*
+
+![Colab Base vs Fine-Tuned LoRA evaluation results](screenshots/colab_2.png)
+*Figure 17: Evaluation on 60 hand-checked test examples: `scorer-lora-v2` improved valid JSON from `26.7%` → `100%`, real `evidence_ids` from `0%` → `100%`, and MAE from `33.594` → `1.008`.*
