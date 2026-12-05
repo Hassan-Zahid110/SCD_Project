@@ -49,3 +49,4 @@ An interactive multi-agent AI system that helps engineering students discover, d
 
 ## Verification & Rollback Checklist
 - Backend & KB verified: 1,727 real cards ingested via `jobs/ingestion/ingest_cards.py`.
+- CI/CD & K8s verified: 7 multi-stage Dockerfiles + `kubeconform` + Trivy CRITICAL scan passing.
