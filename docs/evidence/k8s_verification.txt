@@ -1,0 +1,73 @@
+=== 1. Waiting for postgres-0 and verdict-m11 ===
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+deployment "verdict-m11" successfully rolled out
+
+=== 2. All Pods & Resources in namespace idea-validator ===
+NAME                                 READY   STATUS      RESTARTS   AGE
+pod/eval-harness-dgk9k               0/1     Completed   0          60s
+pod/gateway-ui-59f89bcf58-5m89g      1/1     Running     0          93s
+pod/gateway-ui-59f89bcf58-fk5l7      1/1     Running     0          93s
+pod/kb-rag-m6-544f848d7f-hrl54       1/1     Running     0          60s
+pod/orchestrator-765b75c4d8-2jcrr    1/1     Running     0          61s
+pod/postgres-0                       1/1     Running     0          93s
+pod/redis-85446bc846-ngtwf           1/1     Running     0          93s
+pod/scorer-m10-66b87448cd-dmltf      1/1     Running     0          60s
+pod/tool-layer-m5-5b4bdb58b7-ngh65   1/1     Running     0          60s
+pod/verdict-m11-577c955c7f-vptnb     1/1     Running     0          60s
+pod/verdict-m11-577c955c7f-ws42f     1/1     Running     0          48s
+
+NAME                    TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/gateway-ui      ClusterIP   10.96.221.93    <none>        80/TCP     93s
+service/kb-rag-m6       ClusterIP   10.96.251.27    <none>        3003/TCP   93s
+service/orchestrator    ClusterIP   10.96.245.214   <none>        3001/TCP   93s
+service/postgres        ClusterIP   10.96.97.17     <none>        5432/TCP   93s
+service/redis           ClusterIP   10.96.80.53     <none>        6379/TCP   93s
+service/scorer-m10      ClusterIP   10.96.150.213   <none>        3005/TCP   93s
+service/tool-layer-m5   ClusterIP   10.96.139.44    <none>        3002/TCP   93s
+service/verdict-m11     ClusterIP   10.96.246.50    <none>        3004/TCP   93s
+
+NAME                                                 REFERENCE               TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/gateway-ui-hpa   Deployment/gateway-ui   cpu: <unknown>/70%   2         6         2          93s
+
+NAME                                               CLASS    HOSTS                  ADDRESS   PORTS   AGE
+ingress.networking.k8s.io/idea-validator-ingress   <none>   idea-validator.local             80      93s
+
+NAME                            SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/scout-ingestion   0 */6 * * *   <none>     False     0        <none>          60s
+
+NAME                     STATUS     COMPLETIONS   DURATION   AGE
+job.batch/eval-harness   Complete   1/1           3s         60s
+
+NAME                                                       POD-SELECTOR                             AGE
+networkpolicy.networking.k8s.io/allow-m5-internet-egress   app=tool-layer,egress=internet-allowed   60s
+networkpolicy.networking.k8s.io/default-deny-egress        <none>                                   60s
+
+=== 3. Rolling Update (gateway-ui -> 5af9240-v2) ===
+deployment.apps/gateway-ui image updated
+Waiting for deployment "gateway-ui" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gateway-ui" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gateway-ui" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gateway-ui" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "gateway-ui" rollout to finish: 1 old replicas are pending termination...
+deployment "gateway-ui" successfully rolled out
+deployment.apps/gateway-ui 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+
+=== 4. Rollback (kubectl rollout undo deploy/gateway-ui) ===
+deployment.apps/gateway-ui rolled back
+Waiting for deployment "gateway-ui" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gateway-ui" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gateway-ui" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gateway-ui" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "gateway-ui" rollout to finish: 1 old replicas are pending termination...
+deployment "gateway-ui" successfully rolled out
+
+=== 5. NetworkPolicy Test (Calico): Non-M5 Pod (gateway-ui) -> Internet (MUST FAIL) ===
+BLOCKED AS EXPECTED: TimeoutError The operation was aborted due to timeout
+
+=== 6. NetworkPolicy Test (Calico): M5 Pod (tool-layer-m5) -> Internet (MUST SUCCEED) ===
+ALLOWED AS EXPECTED: HTTP 200
